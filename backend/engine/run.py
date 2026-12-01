@@ -121,6 +121,23 @@ async def _source(session: AsyncSession, source: Source, dry_run: bool) -> str:
             )
             return "failed"
         events, listed, rejected, reasons = await _collect(adapter, platform, config, listing)
+        if listed and reasons.get("detail_failed", 0) == len(listed):
+            # Every detail call failed: a block, not a quiet day. Saving nothing
+            # keeps last_seen put, as for an empty listing.
+            await _finish(
+                session,
+                run_id=run_id,
+                source=source,
+                name=name,
+                platform=platform,
+                dry_run=dry_run,
+                status="failed",
+                fetched=len(listing),
+                rejected=rejected,
+                reasons=reasons,
+                error="all detail fetches failed",
+            )
+            return "failed"
         if dry_run:
             counts = await _preview(session, source, events)
         elif events or listed:
