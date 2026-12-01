@@ -1,8 +1,12 @@
 """Unstop's public opportunity API; config lists opportunity_types to search.
 
 Live listings omit start_date, so fetch_detail fills it from the public detail
-endpoint. Registration dates are never used as event dates.
+endpoint. Registration dates are never used as event dates. The search also
+returns ended opportunities back to 2022; the listing's end_date drops them
+before any detail request.
 """
+
+from datetime import UTC, datetime, timedelta
 
 from engine import http
 from engine.models import NormalizedEvent
@@ -26,6 +30,8 @@ class Unstop:
                 "Unstop opportunity_types must list hackathons, competitions or workshops"
             )
         items: dict[str, dict] = {}
+        # Same cut-off as rules.valid_dates, which would reject them after the fetch.
+        cutoff = datetime.now(UTC) - timedelta(days=1)
         for kind in dict.fromkeys(kinds):
             for number in range(1, _MAX_PAGES + 1):
                 params = {
@@ -39,7 +45,8 @@ class Unstop:
                 if page["current_page"] != number:
                     raise RuntimeError("Unstop pagination did not advance")
                 for item in page["data"]:
-                    items.setdefault(self.external_id(item), item)
+                    if not _ended_before(item, cutoff):
+                        items.setdefault(self.external_id(item), item)
                 if page["next_page_url"] is None:
                     break
             else:
@@ -104,3 +111,11 @@ class Unstop:
             is_free=not paid if isinstance(paid, (bool, int)) and paid in (0, 1) else None,
             source_platform="unstop",
         )
+
+
+def _ended_before(item: dict, cutoff: datetime) -> bool:
+    # A missing or unreadable end_date keeps the item; the rules decide later.
+    try:
+        return datetime.fromisoformat(item["end_date"]) < cutoff
+    except (KeyError, TypeError, ValueError):
+        return False
