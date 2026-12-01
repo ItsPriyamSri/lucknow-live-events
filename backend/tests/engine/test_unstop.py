@@ -51,7 +51,7 @@ async def test_fixture_to_event_uses_event_dates(monkeypatch, mode, start):
     assert event.end_at == datetime.fromisoformat(raw["end_date"]).astimezone(UTC)
     assert event.canonical_url == "https://unstop.com/" + raw["public_url"]
     assert event.registration_url == event.canonical_url
-    assert event.organizer_name == raw["organisation"]["name"]
+    assert event.organizer_name == event.community_name == raw["organisation"]["name"]
     assert event.is_free is True and event.source_platform == "unstop"
     assert "<" not in event.description and "&amp;" not in event.description
     assert event.address == (

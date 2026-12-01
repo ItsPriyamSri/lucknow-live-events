@@ -93,6 +93,7 @@ class Unstop:
         address = ", ".join(dict.fromkeys(part for part in parts if part)) or None
         url = "https://unstop.com/" + raw["public_url"].lstrip("/")
         paid = raw.get("paid", raw.get("isPaid"))
+        organisation = (raw.get("organisation") or {}).get("name")
         return NormalizedEvent(
             external_id=self.external_id(raw),
             title=raw["title"],
@@ -104,7 +105,8 @@ class Unstop:
             address=address,
             lat=place.get("lat"),
             lng=place.get("lng"),
-            organizer_name=(raw.get("organisation") or {}).get("name"),
+            organizer_name=organisation,
+            community_name=organisation,
             canonical_url=url,
             registration_url=raw.get("regn_url") or url,
             poster_url=raw.get("logoUrl2") or None,
