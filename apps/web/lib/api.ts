@@ -111,7 +111,15 @@ export const fetcher = async (url: string) => {
   return res.json();
 };
 
+export interface PublicCommunity {
+  name: string;
+  url: string;
+  description: string | null;
+}
+
 export const facetService = {
+  getApprovedCommunities: () =>
+    fetchApi<PublicCommunity[]>("/communities/approved"),
   getTopics: async (): Promise<FacetItem[]> => {
     const data = await fetchApi<FacetsResponse>("/topics");
     return data.items;
