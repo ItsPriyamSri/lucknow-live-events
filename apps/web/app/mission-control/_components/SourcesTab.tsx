@@ -14,7 +14,8 @@ const STATUS_CONFIG = {
 // config_json keys each adapter reads (REQUIRED_CONFIG in admin_service.py).
 type PlatformId = "bevy" | "luma" | "unstop";
 
-const UNSTOP_TYPES = ["hackathons", "competitions", "workshops"] as const;
+// Migration 20261127120000_disable_old_sources dropped "competitions" from Unstop sources.
+const UNSTOP_TYPES = ["hackathons", "workshops"] as const;
 
 const PLATFORMS: Record<PlatformId, { label: string; urlPlaceholder: string }> = {
   bevy: { label: "Bevy (GDG chapters)", urlPlaceholder: "https://gdg.community.dev/gdg-lucknow/" },
@@ -28,12 +29,27 @@ const FIELD_LABELS: Record<string, string> = {
   latitude: "Latitude",
   longitude: "Longitude",
   opportunity_types: "Opportunity types",
+  categories: "Categories",
+  allowed_hosts: "Allowed host IDs",
 };
 
-type ConfigForm = { chapter_id: string; latitude: string; longitude: string; opportunity_types: string[] };
+type ConfigForm = {
+  chapter_id: string;
+  lucknow_community: boolean;
+  latitude: string;
+  longitude: string;
+  categories: string;
+  allowed_hosts: string;
+  opportunity_types: string[];
+};
+
+/** Splits a comma-separated field into trimmed, non-empty values. */
+function splitList(value: string): string[] {
+  return value.split(",").map((v) => v.trim()).filter(Boolean);
+}
 
 /** Builds config_json for the platform, or returns the message for the field the admin must fix. */
-export function buildSourceConfig(
+function buildSourceConfig(
   platform: PlatformId,
   form: ConfigForm,
 ): { config: Record<string, unknown> } | { error: string } {
@@ -42,7 +58,8 @@ export function buildSourceConfig(
     if (!form.chapter_id.trim() || !Number.isInteger(id) || id <= 0) {
       return { error: "Chapter ID must be a whole number, e.g. 1227." };
     }
-    return { config: { chapter_id: id } };
+    // Without lucknow_community, rules.online_allowed rejects the chapter's online events.
+    return { config: form.lucknow_community ? { chapter_id: id, lucknow_community: true } : { chapter_id: id } };
   }
   if (platform === "luma") {
     const lat = Number(form.latitude);
@@ -53,7 +70,14 @@ export function buildSourceConfig(
     if (!form.longitude.trim() || !Number.isFinite(lng) || lng < -180 || lng > 180) {
       return { error: "Longitude must be a number between -180 and 180." };
     }
-    return { config: { latitude: lat, longitude: lng } };
+    // The Luma adapter keeps only events whose category or host is listed (luma.py to_event),
+    // so a source with neither would run and never add anything.
+    const categories = splitList(form.categories);
+    const allowedHosts = splitList(form.allowed_hosts);
+    if (categories.length === 0 && allowedHosts.length === 0) {
+      return { error: "Add at least one category (e.g. Tech) or allowed host ID, or Luma won't add any events." };
+    }
+    return { config: { latitude: lat, longitude: lng, categories, allowed_hosts: allowedHosts } };
   }
   if (form.opportunity_types.length === 0) {
     return { error: "Pick at least one opportunity type." };
@@ -62,7 +86,7 @@ export function buildSourceConfig(
 }
 
 /** Turns an API error into a sentence that names the form field, not the internal config_json key. */
-export function sourceErrorMessage(detail: unknown): string {
+function sourceErrorMessage(detail: unknown): string {
   if (typeof detail === "string") {
     const missing = detail.match(/^config_json for \w+ needs: (.+)$/);
     if (missing) {
@@ -87,8 +111,11 @@ function AddSourceModal({ onClose, onAdded }: { onClose: () => void; onAdded: (s
   const [form, setForm] = useState({ name: "", base_url: "", platform: "bevy" as PlatformId });
   const [config, setConfig] = useState<ConfigForm>({
     chapter_id: "",
+    lucknow_community: true,
     latitude: "",
     longitude: "",
+    categories: "Tech",
+    allowed_hosts: "",
     opportunity_types: ["hackathons"],
   });
   const [saving, setSaving] = useState(false);
@@ -186,6 +213,14 @@ function AddSourceModal({ onClose, onAdded }: { onClose: () => void; onAdded: (s
               <p className="mt-1 text-xs text-muted-foreground">
                 In the chapter page&apos;s source, look for <code>chapter_id = &apos;1227&apos;</code>.
               </p>
+              <label className="mt-2 flex items-center gap-1.5 text-sm">
+                <input
+                  type="checkbox"
+                  checked={config.lucknow_community}
+                  onChange={(e) => setConfig((c) => ({ ...c, lucknow_community: e.target.checked }))}
+                />
+                Lucknow community: also list its online events
+              </label>
             </div>
           )}
 
@@ -217,6 +252,30 @@ function AddSourceModal({ onClose, onAdded }: { onClose: () => void; onAdded: (s
               </div>
               <p className="col-span-2 -mt-1 text-xs text-muted-foreground">
                 Luma lists events near this point. Lucknow is 26.8467, 80.9462.
+              </p>
+              <div className="col-span-2">
+                <label htmlFor="source-categories" className={labelClass}>Categories</label>
+                <input
+                  id="source-categories"
+                  placeholder="Tech, AI"
+                  value={config.categories}
+                  onChange={(e) => setConfig((c) => ({ ...c, categories: e.target.value }))}
+                  className={inputClass}
+                />
+              </div>
+              <div className="col-span-2">
+                <label htmlFor="source-hosts" className={labelClass}>Allowed host IDs (optional)</label>
+                <input
+                  id="source-hosts"
+                  placeholder="usr-AbC123"
+                  value={config.allowed_hosts}
+                  onChange={(e) => setConfig((c) => ({ ...c, allowed_hosts: e.target.value }))}
+                  className={inputClass}
+                />
+              </div>
+              <p className="col-span-2 -mt-1 text-xs text-muted-foreground">
+                Comma-separated. Only events in these Luma categories, or hosted by these hosts, are added; give at
+                least one. Host IDs are Luma&apos;s host <code>api_id</code> values, not display names.
               </p>
             </div>
           )}
