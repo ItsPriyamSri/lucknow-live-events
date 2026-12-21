@@ -67,7 +67,7 @@ async def test_only_approved_communities_are_public(client: AsyncClient, as_admi
     assert (await client.get(DIRECTORY)).json() == baseline
 
 
-async def test_directory_filters_invalid_rows_and_duplicates(client: AsyncClient, db_session):
+async def test_directory_filters_invalid_rows_and_duplicates(client: AsyncClient, db_session, caplog):
     baseline = (await client.get(DIRECTORY)).json()
     created = datetime.now(UTC)
 
@@ -96,3 +96,7 @@ async def test_directory_filters_invalid_rows_and_duplicates(client: AsyncClient
         *baseline,
         {"name": "Developers", "url": "https://example.org/group", "description": None},
     ]
+    assert "Unsafe" in caplog.text
+    assert "Private" in caplog.text
+    assert "javascript:alert(1)" not in caplog.text
+    assert "user:pass" not in caplog.text

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from collections import Counter
 
 from pydantic import ValidationError
@@ -10,6 +11,8 @@ from api.models.event import Event
 from api.models.submission import ManualSubmission
 from api.schemas.discovery import PublicCommunity
 from api.services.event_service import public_filter
+
+logger = logging.getLogger(__name__)
 
 
 async def list_topics_with_counts(db: AsyncSession, *, limit: int = 200) -> list[tuple[str, int]]:
@@ -28,9 +31,7 @@ async def list_topics_with_counts(db: AsyncSession, *, limit: int = 200) -> list
     return ordered[:limit]
 
 
-async def list_communities_with_counts(
-    db: AsyncSession, *, limit: int = 200
-) -> list[tuple[str, int]]:
+async def list_communities_with_counts(db: AsyncSession, *, limit: int = 200) -> list[tuple[str, int]]:
     stmt = (
         select(Event.community_name, func.count())
         .where(public_filter())
@@ -44,9 +45,7 @@ async def list_communities_with_counts(
     return [(str(name), int(cnt)) for name, cnt in rows if name]
 
 
-async def list_localities_with_counts(
-    db: AsyncSession, *, limit: int = 200
-) -> list[tuple[str, int]]:
+async def list_localities_with_counts(db: AsyncSession, *, limit: int = 200) -> list[tuple[str, int]]:
     stmt = (
         select(Event.locality, func.count())
         .where(public_filter())
@@ -83,9 +82,10 @@ async def list_approved_communities(db: AsyncSession) -> list[PublicCommunity]:
         try:
             entry = PublicCommunity(name=name, url=url, description=description)
         except ValidationError:
-            # Older admin-created rows may have missing or non-HTTP links.
+            logger.warning("Skipping approved community %r with an invalid link", name)
             continue
         if entry.url.username or entry.url.password:
+            logger.warning("Skipping approved community %r with credentials in its link", name)
             continue
         key = str(entry.url).split("://", 1)[1].rstrip("/")
         if key in urls:
