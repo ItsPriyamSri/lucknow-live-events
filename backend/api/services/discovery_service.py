@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 from collections import Counter
+from time import monotonic
 
 from pydantic import ValidationError
 from sqlalchemy import func, select
@@ -59,7 +60,32 @@ async def list_localities_with_counts(db: AsyncSession, *, limit: int = 200) -> 
     return [(str(loc), int(cnt)) for loc, cnt in rows if loc]
 
 
+_CACHE_TTL_SECONDS = 60
+_approved_cache: tuple[float, list[PublicCommunity]] | None = None
+_approved_generation = 0
+
+
+def invalidate_approved_communities_cache() -> None:
+    global _approved_cache, _approved_generation
+    _approved_cache = None
+    _approved_generation += 1
+
+
 async def list_approved_communities(db: AsyncSession) -> list[PublicCommunity]:
+    global _approved_cache
+    now = monotonic()
+    if _approved_cache is not None and now - _approved_cache[0] < _CACHE_TTL_SECONDS:
+        return _approved_cache[1]
+
+    generation = _approved_generation
+    entries = await _load_approved_communities(db)
+    # A read started before moderation must not repopulate the cache after invalidation.
+    if generation == _approved_generation:
+        _approved_cache = (now, entries)
+    return entries
+
+
+async def _load_approved_communities(db: AsyncSession) -> list[PublicCommunity]:
     """Keep approved directory entries separate from event filter counts."""
     stmt = (
         select(

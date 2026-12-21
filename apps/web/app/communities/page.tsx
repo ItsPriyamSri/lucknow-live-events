@@ -33,7 +33,7 @@ function urlKey(url: string) {
 
 export default async function CommunitiesPage() {
   await connection(); // per request, so a build never needs the API
-  const [events, approved] = await Promise.all([
+  const [items, approved] = await Promise.all([
     facetService.getCommunities(),
     facetService.getApprovedCommunities(),
   ]);
@@ -45,12 +45,7 @@ export default async function CommunitiesPage() {
     names.add(nameKey(c.name));
     return true;
   });
-  const eventGroups = new Map<string, (typeof events)[number]>();
-  for (const group of events) {
-    const key = nameKey(group.name);
-    if (!eventGroups.has(key)) eventGroups.set(key, group);
-  }
-  const moreCommunities = [...eventGroups.values()].filter(c => !names.has(nameKey(c.name)));
+  const moreCommunities = items.filter(c => !names.has(nameKey(c.name)));
 
   return (
     <div className="max-w-6xl mx-auto py-12 px-6">
@@ -94,7 +89,8 @@ export default async function CommunitiesPage() {
           <h2 className="text-2xl font-bold mb-6">Community Submissions</h2>
           <ul className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {submitted.map(c => {
-              const group = eventGroups.get(nameKey(c.name));
+              // Preserve access to events when the submitted card replaces a matching row.
+              const group = items.find(item => nameKey(item.name) === nameKey(c.name));
               return (
                 <li key={c.url} className="rounded-2xl border border-border bg-card p-6">
                   <a href={c.url} target="_blank" rel="nofollow ugc noopener noreferrer"
