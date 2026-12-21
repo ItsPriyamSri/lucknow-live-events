@@ -2,6 +2,8 @@
 
 > A community-built aggregator of tech meetups, hackathons, workshops and conferences in **Lucknow, Uttar Pradesh, India**.
 
+> **Rebuild in progress.** The project is being rebuilt from AI-based discovery to small per-platform adapters (Luma, Unstop, GDG/Bevy) that read public event data once a day. No AI is used in the new core flow. Track the work in the [`v1 core flow` milestone](https://github.com/LucknowAI/lucknow-live-events/milestone/).
+
 [![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js)](https://nextjs.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-Python-009688?logo=fastapi)](https://fastapi.tiangolo.com)
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python)](https://python.org)
@@ -469,3 +471,27 @@ The initial source list is not the canonical registry of supported platforms. Ch
 ---
 
 *Built with ❤️ by the Lucknow tech community.*
+
+### Dev server (GitHub Actions + nginx)
+
+`https://dev.lucknow-live-events.pred8ar.in` runs API + web in Docker on the VPS, with its own
+database `lucknow_events_dev` in the server's existing PostgreSQL. Alembic
+runs on every API start. CI (`.github/workflows/ci.yml`) tests PRs and pushes;
+**Actions → Deploy dev → Run workflow** deploys `main` (or any ref).
+
+One-time server setup:
+
+1. DNS: `A dev.lucknow-live-events.pred8ar.in → <server IP>`.
+2. Postgres: `sudo -u postgres psql -v pw="'PASSWORD'" -f deploy/create-dev-db.sql`.
+   Let containers in: `listen_addresses` must include the docker bridge
+   (e.g. `'localhost,172.17.0.1'`) and `pg_hba.conf` needs
+   `host lucknow_events_dev lucknow_dev 172.16.0.0/12 scram-sha-256`; reload.
+3. Checkout to `/opt/lucknow-dev`; copy `.env.example.devserver` to
+   `/etc/lucknow-live-events/dev.env` and fill it in.
+4. nginx: copy `deploy/nginx/dev.lucknow-live-events.pred8ar.in.conf` to
+   `/etc/nginx/sites-available/`, symlink into `sites-enabled`, then
+   `sudo nginx -t && sudo systemctl reload nginx && sudo certbot --nginx -d dev.lucknow-live-events.pred8ar.in`.
+5. GitHub → Settings → Environments → `dev` → secrets: `DEV_SSH_HOST`,
+   `DEV_SSH_USER` (must run docker + own `/opt/lucknow-dev`), `DEV_SSH_KEY`
+   (private deploy key; add its public half to the server's `authorized_keys`),
+   `DEV_SSH_KNOWN_HOSTS` (output of `ssh-keyscan <host>`).
