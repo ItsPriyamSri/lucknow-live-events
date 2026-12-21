@@ -89,8 +89,8 @@ async function fetchApi<T>(endpoint: string, options: RequestInit = {}): Promise
   const response = await fetch(url, {
     ...options,
     headers,
-    // Add cache revalidation strategy
-    next: { revalidate: 60 }
+    // Respect explicit no-store requests instead of sending conflicting cache directives.
+    next: options.cache === "no-store" ? undefined : { revalidate: 60 }
   });
 
   if (!response.ok) {
@@ -111,7 +111,15 @@ export const fetcher = async (url: string) => {
   return res.json();
 };
 
+export interface PublicCommunity {
+  name: string;
+  url: string;
+  description: string | null;
+}
+
 export const facetService = {
+  getApprovedCommunities: () =>
+    fetchApi<PublicCommunity[]>("/communities/approved", { cache: "no-store" }),
   getTopics: async (): Promise<FacetItem[]> => {
     const data = await fetchApi<FacetsResponse>("/topics");
     return data.items;

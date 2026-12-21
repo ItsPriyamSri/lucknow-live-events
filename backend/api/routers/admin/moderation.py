@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.core.database import get_db
 from api.core.deps import get_current_admin
-from api.services import admin_service
+from api.services import admin_service, discovery_service
 
 
 router = APIRouter()
@@ -99,6 +99,7 @@ async def approve_community(
     result = await admin_service.resolve_community_submission(db, submission_id, "approved")
     if result is None:
         raise HTTPException(status_code=404, detail="Community submission not found")
+    discovery_service.invalidate_approved_communities_cache()
     return result
 
 
@@ -111,4 +112,5 @@ async def reject_community(
     result = await admin_service.resolve_community_submission(db, submission_id, "rejected")
     if result is None:
         raise HTTPException(status_code=404, detail="Community submission not found")
+    discovery_service.invalidate_approved_communities_cache()
     return result

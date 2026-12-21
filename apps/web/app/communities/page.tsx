@@ -23,13 +23,29 @@ const FEATURED_COMMUNITIES = [
   { name: "AI Club - LPCPS", url: "https://lpcps.org.in/Clubs#AI-CLUB" }
 ];
 
+function nameKey(name: string) {
+  return name.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+function urlKey(url: string) {
+  return url.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+}
+
 export default async function CommunitiesPage() {
   await connection(); // per request, so a build never needs the API
-  const items = await facetService.getCommunities();
+  const [items, approved] = await Promise.all([
+    facetService.getCommunities(),
+    facetService.getApprovedCommunities(),
+  ]);
 
-  // Filter out featured communities from the "More" section to avoid duplication if they exactly match
-  const featuredNamesLower = FEATURED_COMMUNITIES.map(c => c.name.toLowerCase());
-  const moreCommunities = items.filter(c => !featuredNamesLower.includes(c.name.toLowerCase()));
+  const names = new Set(FEATURED_COMMUNITIES.map(c => nameKey(c.name)));
+  const urls = new Set(FEATURED_COMMUNITIES.map(c => urlKey(c.url)));
+  const submitted = approved.filter(c => {
+    if (names.has(nameKey(c.name)) || urls.has(urlKey(c.url))) return false;
+    names.add(nameKey(c.name));
+    return true;
+  });
+  const moreCommunities = items.filter(c => !names.has(nameKey(c.name)));
 
   return (
     <div className="max-w-6xl mx-auto py-12 px-6">
@@ -67,6 +83,36 @@ export default async function CommunitiesPage() {
           ))}
         </div>
       </div>
+
+      {submitted.length > 0 && (
+        <section className="mb-10">
+          <h2 className="text-2xl font-bold mb-6">Community Submissions</h2>
+          <ul className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {submitted.map(c => {
+              // Preserve access to events when the submitted card replaces a matching row.
+              const group = items.find(item => nameKey(item.name) === nameKey(c.name));
+              return (
+                <li key={c.url} className="rounded-2xl border border-border bg-card p-6">
+                  <a href={c.url} target="_blank" rel="nofollow ugc noopener noreferrer"
+                    className="flex items-center gap-2 font-bold text-lg break-words hover:text-primary">
+                    <span className="min-w-0">{c.name}</span>
+                    <ExternalLink className="w-4 h-4 shrink-0" />
+                  </a>
+                  {c.description && (
+                    <p className="mt-2 text-sm text-muted-foreground break-words">{c.description}</p>
+                  )}
+                  {group && (
+                    <Link href={`/events?community=${encodeURIComponent(group.name)}`}
+                      className="inline-block mt-3 text-sm font-semibold text-primary hover:underline">
+                      {group.count} {group.count === 1 ? "event" : "events"}
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       {moreCommunities.length > 0 && (
         <>
