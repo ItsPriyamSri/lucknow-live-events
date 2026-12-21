@@ -476,8 +476,8 @@ The initial source list is not the canonical registry of supported platforms. Ch
 
 `https://dev.lucknow-live-events.pred8ar.in` runs API + web in Docker on the VPS, with its own
 database `lucknow_events_dev` in the server's existing PostgreSQL. Alembic
-runs on every API start. CI (`.github/workflows/ci.yml`) tests PRs and pushes;
-**Actions → Deploy dev → Run workflow** deploys `main` (or any ref).
+runs on every API start. CI (`.github/workflows/ci.yml`) tests PRs and pushes.
+Every push to `develop` deploys automatically once CI passes.
 
 One-time server setup:
 
@@ -491,7 +491,7 @@ One-time server setup:
 4. nginx: copy `deploy/nginx/dev.lucknow-live-events.pred8ar.in.conf` to
    `/etc/nginx/sites-available/`, symlink into `sites-enabled`, then
    `sudo nginx -t && sudo systemctl reload nginx && sudo certbot --nginx -d dev.lucknow-live-events.pred8ar.in`.
-5. GitHub → Settings → Environments → `dev` → secrets: `DEV_SSH_HOST`,
+5. GitHub → Settings → Secrets and variables → Actions → repository secrets: `DEV_SSH_HOST`,
    `DEV_SSH_USER` (must run docker + own `/opt/lucknow-dev`), `DEV_SSH_KEY`
    (private deploy key; add its public half to the server's `authorized_keys`),
    `DEV_SSH_KNOWN_HOSTS` (output of `ssh-keyscan <host>`).
