@@ -28,7 +28,9 @@ async def create_source(payload: SourceCreate, admin: Admin, db: AsyncSession = 
 
 
 @router.patch("/{source_id}", response_model=SourceOut)
-async def patch_source(source_id: str, payload: SourcePatch, admin: Admin, db: AsyncSession = Depends(get_db)):
+async def patch_source(
+    source_id: str, payload: SourcePatch, admin: Admin, db: AsyncSession = Depends(get_db)
+):
     try:
         updated = await admin_service.patch_source(
             db, source_id, {k: v for k, v in payload.model_dump().items() if v is not None}
@@ -49,7 +51,9 @@ async def set_source_status(
 ):
     """Set source status: active | whitelisted | blacklisted."""
     if payload.status not in ("active", "whitelisted", "blacklisted"):
-        raise HTTPException(status_code=422, detail="Status must be one of: active, whitelisted, blacklisted")
+        raise HTTPException(
+            status_code=422, detail="Status must be one of: active, whitelisted, blacklisted"
+        )
     updated = await admin_service.set_source_status(db, source_id, payload.status)
     if updated is None:
         raise HTTPException(status_code=404, detail="Source not found")
@@ -61,4 +65,3 @@ async def delete_source(source_id: str, admin: Admin, db: AsyncSession = Depends
     deleted = await admin_service.delete_source(db, source_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Source not found")
-

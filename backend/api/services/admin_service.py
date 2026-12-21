@@ -18,6 +18,7 @@ OPEN_SUBMISSION = ("pending", "queued")
 
 # ─── Sources ─────────────────────────────────────────────────────────────────
 
+
 async def list_sources(db: AsyncSession) -> list[Source]:
     res = await db.execute(select(Source).order_by(Source.created_at.desc()))
     return res.scalars().all()
@@ -103,7 +104,10 @@ async def delete_source(db: AsyncSession, source_id: str) -> bool:
 
 # ─── Moderation ──────────────────────────────────────────────────────────────
 
-async def resolve_moderation(db: AsyncSession, item_id: str, decision: str) -> ModerationQueueItem | None:
+
+async def resolve_moderation(
+    db: AsyncSession, item_id: str, decision: str
+) -> ModerationQueueItem | None:
     item = await db.get(ModerationQueueItem, item_id)
     if item is None:
         return None
@@ -115,6 +119,7 @@ async def resolve_moderation(db: AsyncSession, item_id: str, decision: str) -> M
 
 
 # ─── Events (admin actions) ───────────────────────────────────────────────────
+
 
 async def list_all_events(
     db: AsyncSession,
@@ -133,12 +138,14 @@ async def list_all_events(
 
     total = (await db.execute(count_stmt)).scalar_one()
     items = (
-        await db.execute(
-            stmt.order_by(Event.start_at.desc())
-            .offset((page - 1) * limit)
-            .limit(limit)
+        (
+            await db.execute(
+                stmt.order_by(Event.start_at.desc()).offset((page - 1) * limit).limit(limit)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return list(items), int(total)
 
 
@@ -148,14 +155,31 @@ async def update_event(db: AsyncSession, event_id: str, data: dict[str, Any]) ->
     if ev is None:
         return None
     allowed_fields = {
-        "title", "description", "short_description",
-        "start_at", "end_at", "timezone",
-        "city", "locality", "venue_name", "address", "lat", "lng",
-        "mode", "event_type",
-        "organizer_name", "community_name",
-        "canonical_url", "registration_url", "poster_url",
-        "price_type", "is_free", "is_featured", "is_cancelled",
-        "topics_json", "audience_json",
+        "title",
+        "description",
+        "short_description",
+        "start_at",
+        "end_at",
+        "timezone",
+        "city",
+        "locality",
+        "venue_name",
+        "address",
+        "lat",
+        "lng",
+        "mode",
+        "event_type",
+        "organizer_name",
+        "community_name",
+        "canonical_url",
+        "registration_url",
+        "poster_url",
+        "price_type",
+        "is_free",
+        "is_featured",
+        "is_cancelled",
+        "topics_json",
+        "audience_json",
     }
     for k, v in data.items():
         if k in allowed_fields and v is not None:
@@ -197,17 +221,22 @@ async def delete_event(db: AsyncSession, event_id: str) -> bool:
 
 # ─── Stats ────────────────────────────────────────────────────────────────────
 
+
 async def get_stats(db: AsyncSession) -> dict:
     now = datetime.now(timezone.utc)
     week_ahead = now + timedelta(days=7)
 
     events_total = (
-        await db.execute(select(func.count()).select_from(Event).where(Event.published_at.is_not(None)))
+        await db.execute(
+            select(func.count()).select_from(Event).where(Event.published_at.is_not(None))
+        )
     ).scalar_one()
 
     events_this_week = (
         await db.execute(
-            select(func.count()).select_from(Event).where(
+            select(func.count())
+            .select_from(Event)
+            .where(
                 (Event.published_at.is_not(None))
                 & (Event.start_at >= now)
                 & (Event.start_at <= week_ahead)
@@ -217,17 +246,17 @@ async def get_stats(db: AsyncSession) -> dict:
 
     legacy_pending = (
         await db.execute(
-            select(func.count()).select_from(ModerationQueueItem).where(
-                ModerationQueueItem.status == "pending"
-            )
+            select(func.count())
+            .select_from(ModerationQueueItem)
+            .where(ModerationQueueItem.status == "pending")
         )
     ).scalar_one()
 
     manual_pending = (
         await db.execute(
-            select(func.count()).select_from(ManualSubmission).where(
-                ManualSubmission.status.in_(OPEN_SUBMISSION)
-            )
+            select(func.count())
+            .select_from(ManualSubmission)
+            .where(ManualSubmission.status.in_(OPEN_SUBMISSION))
         )
     ).scalar_one()
 
@@ -238,7 +267,9 @@ async def get_stats(db: AsyncSession) -> dict:
     ).scalar_one()
 
     sources_blacklisted = (
-        await db.execute(select(func.count()).select_from(Source).where(Source.status == "blacklisted"))
+        await db.execute(
+            select(func.count()).select_from(Source).where(Source.status == "blacklisted")
+        )
     ).scalar_one()
 
     return {
@@ -283,14 +314,15 @@ async def resolve_event_submission(
 
 # ─── Community Submissions (admin moderation) ─────────────────────────────────
 
+
 async def list_community_submissions(db: AsyncSession, status: str = "pending") -> list[Any]:
     """List community link submissions awaiting review."""
     from api.models.submission import ManualSubmission
+
     res = await db.execute(
         select(ManualSubmission)
         .where(
-            (ManualSubmission.submission_type == "community")
-            & (ManualSubmission.status == status)
+            (ManualSubmission.submission_type == "community") & (ManualSubmission.status == status)
         )
         .order_by(ManualSubmission.created_at.asc())
     )
@@ -316,6 +348,7 @@ async def resolve_community_submission(
 ) -> Any | None:
     """Approve or reject a community submission."""
     from api.models.submission import ManualSubmission
+
     item = await db.get(ManualSubmission, submission_id)
     if item is None or item.submission_type != "community":
         return None
@@ -333,6 +366,7 @@ async def resolve_community_submission(
 async def create_community_submission(db: AsyncSession, data: dict) -> Any:
     """Create a community link submission (from the public form or admin seeding)."""
     from api.models.submission import ManualSubmission
+
     item = ManualSubmission(
         submission_type="community",
         community_name=data.get("community_name"),

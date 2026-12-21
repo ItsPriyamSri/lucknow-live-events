@@ -76,7 +76,9 @@ async def test_only_approved_communities_are_public(client: AsyncClient, as_admi
     assert (await client.get(DIRECTORY)).json() == baseline
 
 
-async def test_directory_filters_invalid_rows_and_duplicates(client: AsyncClient, db_session, caplog):
+async def test_directory_filters_invalid_rows_and_duplicates(
+    client: AsyncClient, db_session, caplog
+):
     baseline = (await client.get(DIRECTORY)).json()
     created = datetime.now(UTC)
 

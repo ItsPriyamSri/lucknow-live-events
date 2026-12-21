@@ -22,4 +22,3 @@ class CommunitySubmissionCreateRequest(BaseModel):
 class SubmissionCreateResponse(BaseModel):
     id: str
     status: str
-

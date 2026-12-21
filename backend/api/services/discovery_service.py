@@ -32,7 +32,9 @@ async def list_topics_with_counts(db: AsyncSession, *, limit: int = 200) -> list
     return ordered[:limit]
 
 
-async def list_communities_with_counts(db: AsyncSession, *, limit: int = 200) -> list[tuple[str, int]]:
+async def list_communities_with_counts(
+    db: AsyncSession, *, limit: int = 200
+) -> list[tuple[str, int]]:
     stmt = (
         select(Event.community_name, func.count())
         .where(public_filter())
@@ -46,7 +48,9 @@ async def list_communities_with_counts(db: AsyncSession, *, limit: int = 200) ->
     return [(str(name), int(cnt)) for name, cnt in rows if name]
 
 
-async def list_localities_with_counts(db: AsyncSession, *, limit: int = 200) -> list[tuple[str, int]]:
+async def list_localities_with_counts(
+    db: AsyncSession, *, limit: int = 200
+) -> list[tuple[str, int]]:
     stmt = (
         select(Event.locality, func.count())
         .where(public_filter())
