@@ -17,6 +17,7 @@ Admin = Annotated[dict, Depends(get_current_admin)]
 
 # ─── Event link submissions ───────────────────────────────────────────────────
 
+
 @router.get("/submissions", response_model=list[dict])
 async def list_event_submissions(admin: Admin, db: AsyncSession = Depends(get_db)):
     """Pending event links submitted by the public."""
@@ -48,6 +49,7 @@ async def reject_event_submission(
 
 
 # ─── Community Submissions ────────────────────────────────────────────────────
+
 
 class CommunitySubmissionOut(BaseModel):
     id: str

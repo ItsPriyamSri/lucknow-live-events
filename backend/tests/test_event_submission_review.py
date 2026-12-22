@@ -20,7 +20,9 @@ def as_admin(monkeypatch):
 
 
 async def test_event_submission_can_be_marked_reviewed(client: AsyncClient, as_admin):
-    response = await client.post("/api/v1/submissions", json={"event_url": "https://example.org/review-me"})
+    response = await client.post(
+        "/api/v1/submissions", json={"event_url": "https://example.org/review-me"}
+    )
     assert response.status_code == 200
     submission_id = response.json()["id"]
 
@@ -31,7 +33,9 @@ async def test_event_submission_can_be_marked_reviewed(client: AsyncClient, as_a
 
 
 async def test_event_submission_can_be_rejected(client: AsyncClient, as_admin):
-    response = await client.post("/api/v1/submissions", json={"event_url": "https://example.org/reject-me"})
+    response = await client.post(
+        "/api/v1/submissions", json={"event_url": "https://example.org/reject-me"}
+    )
     assert response.status_code == 200
     submission_id = response.json()["id"]
 
