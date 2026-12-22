@@ -393,6 +393,12 @@ Use a dedicated `lucknow` user and keep the checkout at
 
 `scripts/seed_sources.py` seeds only these three platforms. A row for any other platform does **not** run until its adapter is implemented and registered. The platform key is significant: for example, a `gdg` source is not automatically treated as `bevy`. A daily cron run is independent of any historical `crawl_interval_hours` metadata on a source row.
 
+### Handling submitted event links
+
+Open **Mission Control → Review → Event Link Review**. **Already listed** links to a matching public event; check it and use **Mark reviewed** to close the submission if appropriate. For an unmatched Luma, Unstop or Bevy link, check the enabled sources or configure one under **Sources → Add Source**, using the [supported platform settings](#supported-platforms). Adding a source does not import the submitted link or guarantee that event will be listed.
+
+On the next scheduled run, the engine checks enabled sources and publishes eligible events under the existing rules. For unsupported or unsuitable links, use **Mark reviewed** or **Reject** as appropriate. These actions record the decision; neither publishes an event or starts an import, and unsupported links cannot be published through this queue.
+
 ### Add a source (DB row)
 
 You do not need to change engine code to track another community on an already-supported platform. Insert an enabled row in the `sources` table, with a registered `platform`, matching `base_url` and the adapter-specific `config_json`. For example, connect to your **development** database:

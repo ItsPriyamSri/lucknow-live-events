@@ -83,6 +83,13 @@ class SourceStatusUpdate(BaseModel):
 # ─── Events (admin) ───────────────────────────────────────────────────────────
 
 
+class EventSubmissionOut(BaseModel):
+    id: str
+    event_url: str | None
+    created_at: datetime
+    matching_event_slug: str | None
+
+
 class AdminEventOut(BaseModel):
     id: str
     slug: str

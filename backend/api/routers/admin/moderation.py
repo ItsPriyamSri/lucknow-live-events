@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.core.database import get_db
 from api.core.deps import get_current_admin
+from api.schemas.admin import EventSubmissionOut
 from api.services import admin_service, discovery_service
 
 
@@ -18,7 +19,7 @@ Admin = Annotated[dict, Depends(get_current_admin)]
 # ─── Event link submissions ───────────────────────────────────────────────────
 
 
-@router.get("/submissions", response_model=list[dict])
+@router.get("/submissions", response_model=list[EventSubmissionOut])
 async def list_event_submissions(admin: Admin, db: AsyncSession = Depends(get_db)):
     """Pending event links submitted by the public."""
     return await admin_service.list_pending_event_submissions(db)

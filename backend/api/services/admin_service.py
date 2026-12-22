@@ -10,6 +10,7 @@ from api.models.event import Event
 from api.models.moderation import ModerationQueueItem
 from api.models.submission import ManualSubmission
 from api.models.source import Source
+from api.services import event_service
 from engine.sources import REGISTRY
 
 # "queued" rows were written by the old discovery pipeline; they still await review.
@@ -281,6 +282,22 @@ async def get_stats(db: AsyncSession) -> dict:
     }
 
 
+def _event_url_key(url: str | None) -> str | None:
+    if not url or not url.strip():
+        return None
+    before_fragment, separator, fragment = url.partition("#")
+    before_query = before_fragment.partition("?")[0]
+    scheme, scheme_separator, remainder = before_query.partition("://")
+    if scheme_separator:
+        host, path_separator, path = remainder.partition("/")
+        normalized = scheme + scheme_separator + host
+        if path_separator and path.rstrip("/"):
+            normalized += "/" + path.rstrip("/")
+    else:
+        normalized = before_query.rstrip("/")
+    return normalized + separator + fragment
+
+
 async def list_pending_event_submissions(db: AsyncSession) -> list[dict]:
     """Event links submitted by the public, oldest first."""
     res = await db.execute(
@@ -291,9 +308,25 @@ async def list_pending_event_submissions(db: AsyncSession) -> list[dict]:
         )
         .order_by(ManualSubmission.created_at.asc())
     )
+    items = res.scalars().all()
+    keys = {_event_url_key(item.event_url) for item in items} - {None, ""}
+    matches = {}
+    if keys:
+        events = await db.execute(
+            select(Event.canonical_url, Event.slug).where(event_service.public_filter())
+        )
+        for canonical_url, slug in events:
+            key = _event_url_key(canonical_url)
+            if key in keys and (key not in matches or slug < matches[key]):
+                matches[key] = slug
     return [
-        {"id": str(item.id), "event_url": item.event_url, "created_at": item.created_at}
-        for item in res.scalars().all()
+        {
+            "id": str(item.id),
+            "event_url": item.event_url,
+            "created_at": item.created_at,
+            "matching_event_slug": matches.get(_event_url_key(item.event_url)),
+        }
+        for item in items
     ]
 
 

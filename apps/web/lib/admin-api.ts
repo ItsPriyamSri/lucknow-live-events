@@ -104,8 +104,9 @@ export interface StatsOut {
 
 export interface EventSubmission {
   id: string;
-  event_url: string;
+  event_url: string | null;
   created_at: string;
+  matching_event_slug?: string | null;
 }
 
 export interface CommunitySubmission {

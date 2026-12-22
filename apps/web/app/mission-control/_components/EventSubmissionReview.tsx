@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { adminService, type EventSubmission } from "@/lib/admin-api";
 import { CheckCircle, ExternalLink, Inbox, Loader2, RefreshCw, XCircle } from "lucide-react";
 
@@ -48,6 +49,12 @@ export function EventSubmissionReview({ onResolved }: { onResolved: () => void }
           <p className="text-xs text-muted-foreground mt-0.5">
             Public event links waiting for a maintainer to check them.
           </p>
+          <p className="text-xs text-muted-foreground mt-2">
+            Mark reviewed only records that you checked the link; it does not publish an event or start an import.
+            For Luma, Unstop, and Bevy links, use Sources to check or configure the relevant source.
+            The next scheduled run checks enabled sources and publishes eligible events under the existing rules.
+            Configuring a source does not guarantee that a particular event will be listed.
+          </p>
         </div>
         <button
           onClick={load}
@@ -79,15 +86,27 @@ export function EventSubmissionReview({ onResolved }: { onResolved: () => void }
               <div key={item.id} className="rounded-xl border border-border bg-card p-5">
                 <div className="flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
                   <div className="min-w-0">
-                    <a
-                      href={item.event_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-2 text-sm font-bold text-primary hover:underline"
-                    >
-                      <ExternalLink className="w-4 h-4 flex-shrink-0" />
-                      <span className="truncate">{item.event_url}</span>
-                    </a>
+                    {item.event_url?.trim() ? (
+                      <a
+                        href={item.event_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2 text-sm font-bold text-primary hover:underline"
+                      >
+                        <ExternalLink className="w-4 h-4 flex-shrink-0" />
+                        <span className="truncate">{item.event_url}</span>
+                      </a>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">No event URL recorded</p>
+                    )}
+                    {item.matching_event_slug && (
+                      <Link
+                        href={`/events/${item.matching_event_slug}`}
+                        className="inline-block mt-2 text-sm font-bold text-primary hover:underline"
+                      >
+                        Already listed
+                      </Link>
+                    )}
                     <p className="mt-2 text-[11px] text-muted-foreground">
                       Submitted {new Date(item.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
                     </p>
