@@ -83,3 +83,40 @@ async def test_patch_cannot_drop_required_source_config(client: AsyncClient, as_
         f"/api/v1/admin/sources/{created.json()['id']}", json={"config_json": {}}
     )
     assert patched.status_code == 422
+
+
+LUMA = {"name": "Luma", "base_url": "https://luma.com/lucknow", "platform": "luma"}
+LUCKNOW = {"latitude": 26.85, "longitude": 80.95}
+
+
+@pytest.mark.parametrize(
+    "filters",
+    [
+        {},
+        {"categories": [], "allowed_hosts": []},
+        {"categories": "Tech"},
+        {"categories": None, "allowed_hosts": ["usr-1"]},
+        {"categories": [" "]},
+        {"categories": ["Tech"], "allowed_hosts": [1]},
+    ],
+    ids=["missing", "empty", "not-a-list", "null", "blank-entry", "non-text-entry"],
+)
+async def test_luma_source_that_can_never_add_events_is_rejected(
+    client: AsyncClient, as_admin, filters
+):
+    body = {**LUMA, "config_json": {**LUCKNOW, **filters}}
+    response = await client.post("/api/v1/admin/sources", json=body)
+    assert response.status_code == 422
+    assert "categories" in response.json()["detail"]
+
+
+@pytest.mark.parametrize("filters", [{"categories": ["Tech"]}, {"allowed_hosts": ["usr-1"]}])
+async def test_luma_source_needs_only_one_filter(client: AsyncClient, as_admin, filters):
+    body = {**LUMA, "config_json": {**LUCKNOW, **filters}}
+    created = await client.post("/api/v1/admin/sources", json=body)
+    assert created.status_code == 201
+
+    patched = await client.patch(
+        f"/api/v1/admin/sources/{created.json()['id']}", json={"config_json": LUCKNOW}
+    )
+    assert patched.status_code == 422
