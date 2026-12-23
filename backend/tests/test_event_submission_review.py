@@ -44,14 +44,15 @@ async def test_list_links_matching_public_event(client: AsyncClient, db_session,
         Event(
             slug="listed-event",
             title="Listed event",
-            canonical_url="https://example.org/listed///?source=catalogue",
+            canonical_url="https://luma.com/listed///?source=catalogue",
             start_at=now + timedelta(days=1),
             published_at=now,
         )
     )
     await db_session.commit()
     submitted = await client.post(
-        "/api/v1/submissions", json={"event_url": "https://example.org/listed/?ref=community"}
+        "/api/v1/submissions",
+        json={"event_url": "http://www.lu.ma/listed/?ref=community#schedule"},
     )
     assert submitted.status_code == 200
 
@@ -64,15 +65,20 @@ async def test_list_links_matching_public_event(client: AsyncClient, db_session,
 @pytest.mark.parametrize(
     ("submitted_url", "expected"),
     [
-        ("https://Example.org/Path", "match"),
-        ("https://Example.org/Path///?other=1#part", "fragment"),
-        ("https://Example.org/Path#other", None),
+        ("https://www.Example.org/Path", "match"),
+        ("https://example.org/Path///?other=1#part", "match"),
+        ("https://example.org/Path#other", "match"),
+        ("http://example.org/Path", "match"),
+        ("https://example.org/Path", "match"),
+        ("HTTPS://Example.org/Path", "match"),
+        ("https://lu.ma/Path", "luma-event"),
         ("https://Example.org/path", None),
-        ("https://example.org/Path", None),
-        ("HTTPS://Example.org/Path", None),
         ("https://Example.org/Other", None),
         ("https://other.org/Path", None),
+        ("https://lu.ma.example.org/Path", None),
         ("https://example.org/registration", None),
+        ("https://[not-a-host/Path", None),
+        ("/Path", None),
         (None, None),
         ("   ", None),
     ],
@@ -84,15 +90,15 @@ async def test_canonical_matching_boundaries(client, db_session, as_admin, submi
             Event(
                 slug="match",
                 title="Match",
-                canonical_url="https://Example.org/Path",
+                canonical_url="https://www.Example.org/Path",
                 registration_url="https://example.org/registration",
                 start_at=now,
                 published_at=now,
             ),
             Event(
-                slug="fragment",
-                title="Fragment",
-                canonical_url="https://Example.org/Path/?x=1#part",
+                slug="luma-event",
+                title="Luma event",
+                canonical_url="https://luma.com/Path",
                 start_at=now,
                 published_at=now,
             ),

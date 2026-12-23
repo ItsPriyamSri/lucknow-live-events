@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 from typing import Any
+from urllib.parse import urlsplit
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -282,20 +283,17 @@ async def get_stats(db: AsyncSession) -> dict:
     }
 
 
-def _event_url_key(url: str | None) -> str | None:
-    if not url or not url.strip():
+def _event_url_key(url: str | None) -> tuple[str, str] | None:
+    if not url:
         return None
-    before_fragment, separator, fragment = url.partition("#")
-    before_query = before_fragment.partition("?")[0]
-    scheme, scheme_separator, remainder = before_query.partition("://")
-    if scheme_separator:
-        host, path_separator, path = remainder.partition("/")
-        normalized = scheme + scheme_separator + host
-        if path_separator and path.rstrip("/"):
-            normalized += "/" + path.rstrip("/")
-    else:
-        normalized = before_query.rstrip("/")
-    return normalized + separator + fragment
+    try:
+        parsed = urlsplit(url)
+    except ValueError:
+        return None
+    host = (parsed.hostname or "").removeprefix("www.")
+    if not host:
+        return None
+    return ("luma.com" if host == "lu.ma" else host, parsed.path.rstrip("/"))
 
 
 async def list_pending_event_submissions(db: AsyncSession) -> list[dict]:
@@ -309,7 +307,7 @@ async def list_pending_event_submissions(db: AsyncSession) -> list[dict]:
         .order_by(ManualSubmission.created_at.asc())
     )
     items = res.scalars().all()
-    keys = {_event_url_key(item.event_url) for item in items} - {None, ""}
+    keys = {_event_url_key(item.event_url) for item in items} - {None}
     matches = {}
     if keys:
         events = await db.execute(
