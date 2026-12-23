@@ -44,7 +44,7 @@ export default function SubmitPage() {
               <Send className="w-8 h-8" />
             </div>
             <h3 className="text-2xl font-bold text-foreground">Submission Received!</h3>
-            <p className="text-muted-foreground">Thank you. The event link has been added to the review queue for maintainers to check before it can appear on the site.</p>
+            <p className="text-muted-foreground">Thanks. Your link was saved for maintainers to look at.</p>
             <button onClick={() => setStatus("idle")} className="mt-4 text-primary font-semibold hover:underline">
               Submit another event
             </button>
@@ -57,6 +57,7 @@ export default function SubmitPage() {
                 <Link2 className="absolute left-4 top-3.5 h-5 w-5 text-muted-foreground" />
                 <input
                   id="url"
+                  aria-describedby="url-helper"
                   type="url"
                   required
                   value={url}
@@ -65,7 +66,7 @@ export default function SubmitPage() {
                   className="w-full rounded-xl border border-border bg-input py-3 pl-12 pr-4 text-base focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition-all"
                 />
               </div>
-              <p className="text-xs text-muted-foreground mt-1">Maintainers will review the link before it can appear in the directory.</p>
+              <p id="url-helper" className="text-xs text-muted-foreground mt-1">Send an event link for maintainers to look at. Submitting a link doesn&apos;t publish it.</p>
             </div>
 
             {status === "error" && (
