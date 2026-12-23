@@ -52,10 +52,14 @@ def _luma_filter_problem(config: dict) -> str | None:
     """The Luma adapter rejects every event that matches neither list, so one must be filled."""
     filters = [config.get(key, []) for key in ("categories", "allowed_hosts")]
     if not all(
-        isinstance(values, list) and all(isinstance(v, str) and v.strip() for v in values)
+        isinstance(values, list)
+        and all(isinstance(v, str) and v and v == v.strip() for v in values)
         for values in filters
     ):
-        return "config_json for luma: categories and allowed_hosts must be lists of non-empty text"
+        return (
+            "config_json for luma: categories and allowed_hosts must be lists of non-empty text"
+            " without leading or trailing spaces"
+        )
     if not any(filters):
         return "config_json for luma needs at least one entry in categories or allowed_hosts"
     return None

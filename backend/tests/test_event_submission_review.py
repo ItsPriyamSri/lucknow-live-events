@@ -98,8 +98,19 @@ LUCKNOW = {"latitude": 26.85, "longitude": 80.95}
         {"categories": None, "allowed_hosts": ["usr-1"]},
         {"categories": [" "]},
         {"categories": ["Tech"], "allowed_hosts": [1]},
+        {"categories": ["Tech "]},
+        {"categories": ["Tech"], "allowed_hosts": [" usr-1"]},
     ],
-    ids=["missing", "empty", "not-a-list", "null", "blank-entry", "non-text-entry"],
+    ids=[
+        "missing",
+        "empty",
+        "not-a-list",
+        "null",
+        "blank-entry",
+        "non-text-entry",
+        "category-with-space",
+        "host-with-space",
+    ],
 )
 async def test_luma_source_that_can_never_add_events_is_rejected(
     client: AsyncClient, as_admin, filters
