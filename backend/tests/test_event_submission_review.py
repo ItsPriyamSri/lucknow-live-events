@@ -358,3 +358,115 @@ async def test_luma_source_needs_only_one_filter(client: AsyncClient, as_admin, 
         f"/api/v1/admin/sources/{created.json()['id']}", json={"config_json": LUCKNOW}
     )
     assert patched.status_code == 422
+
+
+BEVY = {"name": "GDG", "base_url": "https://gdg.community.dev/x", "platform": "bevy"}
+UNSTOP = {"name": "Unstop", "base_url": "https://unstop.com", "platform": "unstop"}
+
+
+@pytest.mark.parametrize(
+    "chapter_id",
+    ["not-a-number", "1227", None, True, False, 0, -5, 12.5],
+    ids=["alpha", "numeric-str", "null", "true", "false", "zero", "negative", "float"],
+)
+async def test_bevy_source_with_invalid_chapter_id_is_rejected(
+    client: AsyncClient, as_admin, chapter_id
+):
+    bad = {"chapter_id": chapter_id}
+    created = await client.post("/api/v1/admin/sources", json={**BEVY, "config_json": bad})
+    assert created.status_code == 422
+    assert isinstance(created.json()["detail"], str)
+    assert "chapter_id" in created.json()["detail"]
+
+    valid = await client.post(
+        "/api/v1/admin/sources", json={**BEVY, "config_json": {"chapter_id": 1227}}
+    )
+    assert valid.status_code == 201
+    patched = await client.patch(
+        f"/api/v1/admin/sources/{valid.json()['id']}", json={"config_json": bad}
+    )
+    assert patched.status_code == 422
+    assert isinstance(patched.json()["detail"], str)
+
+
+@pytest.mark.parametrize(
+    "opportunity_types",
+    [[], "hackathons", None, ["invalid"], [123], ["hackathons "]],
+    ids=["empty", "not-a-list", "null", "unknown-type", "non-str", "trailing-space"],
+)
+async def test_unstop_source_with_invalid_opportunity_types_is_rejected(
+    client: AsyncClient, as_admin, opportunity_types
+):
+    bad = {"opportunity_types": opportunity_types}
+    created = await client.post("/api/v1/admin/sources", json={**UNSTOP, "config_json": bad})
+    assert created.status_code == 422
+    assert isinstance(created.json()["detail"], str)
+    assert "opportunity_types" in created.json()["detail"]
+
+    valid = await client.post(
+        "/api/v1/admin/sources",
+        json={**UNSTOP, "config_json": {"opportunity_types": ["hackathons", "workshops"]}},
+    )
+    assert valid.status_code == 201
+    patched = await client.patch(
+        f"/api/v1/admin/sources/{valid.json()['id']}", json={"config_json": bad}
+    )
+    assert patched.status_code == 422
+    assert isinstance(patched.json()["detail"], str)
+
+
+@pytest.mark.parametrize(
+    ("latitude", "longitude", "field"),
+    [
+        ("26.85", 80.95, "latitude"),
+        (True, 80.95, "latitude"),
+        (None, 80.95, "latitude"),
+        (-91, 80.95, "latitude"),
+        (91, 80.95, "latitude"),
+        (26.85, "80.95", "longitude"),
+        (26.85, False, "longitude"),
+        (26.85, -181, "longitude"),
+        (26.85, 181, "longitude"),
+    ],
+    ids=[
+        "lat-str",
+        "lat-bool",
+        "lat-null",
+        "lat-too-low",
+        "lat-too-high",
+        "lng-str",
+        "lng-bool",
+        "lng-too-low",
+        "lng-too-high",
+    ],
+)
+async def test_luma_source_with_invalid_coordinates_is_rejected(
+    client: AsyncClient, as_admin, latitude, longitude, field
+):
+    bad = {"latitude": latitude, "longitude": longitude, "categories": ["Tech"]}
+    created = await client.post("/api/v1/admin/sources", json={**LUMA, "config_json": bad})
+    assert created.status_code == 422
+    assert isinstance(created.json()["detail"], str)
+    assert field in created.json()["detail"]
+
+    valid = await client.post(
+        "/api/v1/admin/sources",
+        json={**LUMA, "config_json": {**LUCKNOW, "categories": ["Tech"]}},
+    )
+    assert valid.status_code == 201
+    patched = await client.patch(
+        f"/api/v1/admin/sources/{valid.json()['id']}", json={"config_json": bad}
+    )
+    assert patched.status_code == 422
+    assert isinstance(patched.json()["detail"], str)
+
+
+@pytest.mark.parametrize("bad_value", [float("nan"), float("inf"), float("-inf")])
+def test_luma_non_finite_coordinates_are_rejected(bad_value):
+    from api.services import admin_service
+
+    for field in ("latitude", "longitude"):
+        config = {**LUCKNOW, "categories": ["Tech"], field: bad_value}
+        problem = admin_service.source_config_problem("luma", config)
+        assert isinstance(problem, str)
+        assert field in problem

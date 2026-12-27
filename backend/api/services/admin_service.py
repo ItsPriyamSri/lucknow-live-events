@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from urllib.parse import urlsplit
@@ -36,6 +37,7 @@ REQUIRED_CONFIG = {
     "luma": ("latitude", "longitude"),
     "unstop": ("opportunity_types",),
 }
+UNSTOP_OPPORTUNITY_TYPES = ("hackathons", "competitions", "workshops")
 
 
 def source_config_problem(platform: str | None, config: dict) -> str | None:
@@ -45,9 +47,46 @@ def source_config_problem(platform: str | None, config: dict) -> str | None:
     missing = [key for key in REQUIRED_CONFIG.get(platform, ()) if key not in config]
     if missing:
         return f"config_json for {platform} needs: {', '.join(missing)}"
+    if platform == "bevy":
+        return _bevy_config_problem(config)
+    if platform == "unstop":
+        return _unstop_config_problem(config)
     if platform == "luma":
-        return _luma_filter_problem(config)
+        return _luma_config_problem(config)
     return None
+
+
+def _bevy_config_problem(config: dict) -> str | None:
+    chapter_id = config["chapter_id"]
+    # bool is a subclass of int in Python, so reject it explicitly.
+    if isinstance(chapter_id, bool) or not isinstance(chapter_id, int) or chapter_id <= 0:
+        return "config_json for bevy: chapter_id must be a positive integer"
+    return None
+
+
+def _unstop_config_problem(config: dict) -> str | None:
+    kinds = config["opportunity_types"]
+    if (
+        not isinstance(kinds, list)
+        or not kinds
+        or any(not isinstance(k, str) or k not in UNSTOP_OPPORTUNITY_TYPES for k in kinds)
+    ):
+        allowed = ", ".join(UNSTOP_OPPORTUNITY_TYPES)
+        return f"config_json for unstop: opportunity_types must be a non-empty list of: {allowed}"
+    return None
+
+
+def _luma_config_problem(config: dict) -> str | None:
+    for key, low, high in (("latitude", -90, 90), ("longitude", -180, 180)):
+        value = config[key]
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not math.isfinite(value)
+            or not (low <= value <= high)
+        ):
+            return f"config_json for luma: {key} must be a finite number between {low} and {high}"
+    return _luma_filter_problem(config)
 
 
 def _luma_filter_problem(config: dict) -> str | None:
