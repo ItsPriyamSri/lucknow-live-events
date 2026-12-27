@@ -60,7 +60,7 @@ export function ModerationTab({ onSubmissionsChanged }: { onSubmissionsChanged: 
     setActionError(null);
     try {
       await adminService.rejectModeration(id);
-      await load(view);
+      setItems((list) => list.filter((i) => i.id !== id));
       onSubmissionsChanged();
     } catch {
       setActionError("Could not update this community submission. Please try again.");
