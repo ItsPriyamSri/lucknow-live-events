@@ -142,7 +142,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
                       Location
                     </h3>
                     <p className="text-lg font-medium text-foreground capitalize">
-                      {event.venue || event.locality || "TBD"}
+                      {event.mode === "online" ? "Online" : event.venue || event.locality || "TBD"}
                     </p>
                   </div>
                 </div>
