@@ -94,9 +94,11 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
 
           <div className="p-8 md:p-12 relative">
             <div className="flex flex-wrap items-center gap-3 mb-6">
-              <span className="inline-flex rounded-full border border-border bg-background px-3 py-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                {event.event_type}
-              </span>
+              {event.event_type && (
+                <span className="inline-flex rounded-full border border-border bg-background px-3 py-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  {event.event_type}
+                </span>
+              )}
               {event.is_free && (
                 <span className="inline-flex rounded-full bg-primary/10 text-primary px-3 py-1 text-xs font-bold uppercase tracking-wider">
                   FREE
