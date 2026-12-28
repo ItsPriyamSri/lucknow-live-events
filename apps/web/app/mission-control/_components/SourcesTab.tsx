@@ -315,6 +315,7 @@ export function SourcesTab() {
   const [sources, setSources] = useState<AdminSource[]>([]);
   const [loading, setLoading] = useState(false);
   const [actionId, setActionId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [showAdd, setShowAdd] = useState(false);
   useEffect(() => {
     let active = true;
@@ -332,17 +333,29 @@ export function SourcesTab() {
 
   async function setStatus(id: string, status: "active" | "whitelisted" | "blacklisted") {
     setActionId(id);
-    const updated = await adminService.setSourceStatus(id, status).catch(() => null);
-    if (updated) setSources((list) => list.map((s) => s.id === id ? updated : s));
-    setActionId(null);
+    setActionError(null);
+    try {
+      const updated = await adminService.setSourceStatus(id, status);
+      setSources((list) => list.map((s) => s.id === id ? updated : s));
+    } catch {
+      setActionError("Could not update this source. Please try again.");
+    } finally {
+      setActionId(null);
+    }
   }
 
   async function deleteSource(id: string) {
     if (!confirm("Delete this source permanently?")) return;
     setActionId(id);
-    await adminService.deleteSource(id).catch(() => null);
-    setSources((list) => list.filter((s) => s.id !== id));
-    setActionId(null);
+    setActionError(null);
+    try {
+      await adminService.deleteSource(id);
+      setSources((list) => list.filter((s) => s.id !== id));
+    } catch {
+      setActionError("Could not delete this source. Please try again.");
+    } finally {
+      setActionId(null);
+    }
   }
 
   return (
@@ -355,6 +368,12 @@ export function SourcesTab() {
           </button>
         </div>
       </div>
+
+      {actionError && (
+        <div role="alert" className="mb-4 rounded-xl border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
+          {actionError}
+        </div>
+      )}
 
       {loading ? (
         <div className="flex justify-center py-16"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
