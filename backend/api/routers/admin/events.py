@@ -10,6 +10,7 @@ from api.core.database import get_db
 from api.core.deps import get_current_admin
 from api.schemas.admin import (
     AdminEventListResponse,
+    AdminEventOut,
     EventUpdate,
 )
 from api.schemas.event import EventDetailResponse
@@ -33,7 +34,7 @@ async def list_all_events(
     return AdminEventListResponse(items=items, page=page, limit=limit, total=total)
 
 
-@router.put("/{event_id}", response_model=EventDetailResponse)
+@router.put("/{event_id}", response_model=AdminEventOut)
 async def update_event(
     event_id: UUID,
     payload: EventUpdate,
