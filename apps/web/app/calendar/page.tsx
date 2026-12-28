@@ -19,8 +19,13 @@ function groupByDate(events: Event[]): GroupedDate[] {
 
   for (const event of events) {
     const d = new Date(event.start_at);
-    // ISO date key for sorting
-    const isoKey = d.toISOString().slice(0, 10); // e.g. "2026-04-30"
+    // IST date key for grouping and sorting, matching the label and time below.
+    const isoKey = d.toLocaleDateString("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }); // e.g. "2026-05-01"
     const label = d.toLocaleDateString("en-US", {
       timeZone: "Asia/Kolkata",
       weekday: "short",
