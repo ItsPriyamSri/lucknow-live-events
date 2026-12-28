@@ -25,6 +25,11 @@ adminApi.interceptors.request.use((config) => {
   return config;
 });
 
+function isDeleteSuccess(status: number): boolean {
+  // A 404 means the row was already deleted in another tab or by another admin.
+  return (status >= 200 && status < 300) || status === 404;
+}
+
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export interface AdminSource {
@@ -154,7 +159,7 @@ export const adminService = {
     return data;
   },
   deleteSource: async (id: string): Promise<void> => {
-    await adminApi.delete(`/admin/sources/${id}`);
+    await adminApi.delete(`/admin/sources/${id}`, { validateStatus: isDeleteSuccess });
   },
 
   // Events
@@ -179,7 +184,7 @@ export const adminService = {
     return data;
   },
   deleteEvent: async (id: string): Promise<void> => {
-    await adminApi.delete(`/admin/events/${id}`);
+    await adminApi.delete(`/admin/events/${id}`, { validateStatus: isDeleteSuccess });
   },
 
   // Moderation — event submissions
