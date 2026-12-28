@@ -213,9 +213,18 @@ async def list_all_events(
 
 async def update_event(db: AsyncSession, event_id: str, data: dict[str, Any]) -> Event | None:
     """Full update of event data from admin."""
-    ev = await db.get(Event, event_id)
+    # Serialize partial edits so each checks the other endpoint against the latest row.
+    ev = await db.get(Event, event_id, with_for_update=True)
     if ev is None:
         return None
+    if "start_at" in data or "end_at" in data:
+        start = data.get("start_at", ev.start_at)
+        end = data.get("end_at", ev.end_at)
+        if start.utcoffset() is None or (end is not None and end.utcoffset() is None):
+            raise ValueError("Event times must include a timezone offset.")
+        if end is not None and end < start:
+            raise ValueError("Event end time cannot be before the start time.")
+
     allowed_fields = {
         "title",
         "description",

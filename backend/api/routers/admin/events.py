@@ -41,9 +41,10 @@ async def update_event(
     db: AsyncSession = Depends(get_db),
 ):
     """Full update of event details from admin dashboard."""
-    ev = await admin_service.update_event(
-        db, event_id, {k: v for k, v in payload.model_dump().items() if v is not None}
-    )
+    try:
+        ev = await admin_service.update_event(db, event_id, payload.model_dump(exclude_none=True))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     if ev is None:
         raise HTTPException(status_code=404, detail="Event not found")
     return ev
