@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,7 +30,7 @@ async def create_source(payload: SourceCreate, admin: Admin, db: AsyncSession = 
 
 @router.patch("/{source_id}", response_model=SourceOut)
 async def patch_source(
-    source_id: str, payload: SourcePatch, admin: Admin, db: AsyncSession = Depends(get_db)
+    source_id: UUID, payload: SourcePatch, admin: Admin, db: AsyncSession = Depends(get_db)
 ):
     try:
         updated = await admin_service.patch_source(
@@ -44,7 +45,7 @@ async def patch_source(
 
 @router.post("/{source_id}/status", response_model=SourceOut)
 async def set_source_status(
-    source_id: str,
+    source_id: UUID,
     payload: SourceStatusUpdate,
     admin: Admin,
     db: AsyncSession = Depends(get_db),
@@ -61,7 +62,7 @@ async def set_source_status(
 
 
 @router.delete("/{source_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_source(source_id: str, admin: Admin, db: AsyncSession = Depends(get_db)):
+async def delete_source(source_id: UUID, admin: Admin, db: AsyncSession = Depends(get_db)):
     deleted = await admin_service.delete_source(db, source_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Source not found")

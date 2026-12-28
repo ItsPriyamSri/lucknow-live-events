@@ -28,7 +28,7 @@ async def list_event_submissions(admin: Admin, db: AsyncSession = Depends(get_db
 
 @router.post("/submissions/{submission_id}/review", response_model=dict)
 async def review_event_submission(
-    submission_id: str,
+    submission_id: UUID,
     admin: Admin,
     db: AsyncSession = Depends(get_db),
 ):
@@ -40,7 +40,7 @@ async def review_event_submission(
 
 @router.post("/submissions/{submission_id}/reject", response_model=dict)
 async def reject_event_submission(
-    submission_id: str,
+    submission_id: UUID,
     admin: Admin,
     db: AsyncSession = Depends(get_db),
 ):

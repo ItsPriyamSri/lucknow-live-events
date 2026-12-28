@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -34,7 +35,7 @@ async def list_all_events(
 
 @router.put("/{event_id}", response_model=EventDetailResponse)
 async def update_event(
-    event_id: str,
+    event_id: UUID,
     payload: EventUpdate,
     admin: Admin,
     db: AsyncSession = Depends(get_db),
@@ -50,7 +51,7 @@ async def update_event(
 
 @router.patch("/{event_id}/feature", response_model=EventDetailResponse)
 async def feature_event(
-    event_id: str,
+    event_id: UUID,
     featured: bool = True,
     admin: Admin = None,
     db: AsyncSession = Depends(get_db),
@@ -63,7 +64,7 @@ async def feature_event(
 
 @router.patch("/{event_id}/cancel", response_model=EventDetailResponse)
 async def cancel_event(
-    event_id: str,
+    event_id: UUID,
     admin: Admin = None,
     db: AsyncSession = Depends(get_db),
 ):
@@ -75,7 +76,7 @@ async def cancel_event(
 
 @router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_event(
-    event_id: str,
+    event_id: UUID,
     admin: Admin = None,
     db: AsyncSession = Depends(get_db),
 ):
