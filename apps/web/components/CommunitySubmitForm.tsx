@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { PlusCircle, Info, Send } from "lucide-react";
-import { eventService } from "@/lib/api";
+import { ApiError, eventService } from "@/lib/api";
 
 export function CommunitySubmitForm() {
   const [toast, setToast] = useState<string | null>(null);
@@ -25,8 +25,12 @@ export function CommunitySubmitForm() {
       showToast("Sent to moderation!");
       setName("");
       setLink("");
-    } catch {
-      showToast("Could not submit this community. Please try again.");
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 429) {
+        showToast("You're submitting too quickly! Please wait a while before trying again.");
+      } else {
+        showToast("Could not submit this community. Please try again.");
+      }
     } finally {
       setSubmitting(false);
     }
