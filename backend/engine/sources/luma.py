@@ -51,10 +51,23 @@ class Luma:
         return raw
 
     def to_event(self, raw: dict, config: dict) -> NormalizedEvent | Rejection:
-        hosts = raw.get("hosts") or []
-        categories = {category["name"].casefold() for category in raw.get("categories") or []}
-        host_ids = {host["api_id"] for host in hosts}
-        hosts_text = ", ".join([host["name"] for host in hosts if host.get("name")][:3]) or None
+        hosts = [host for host in (raw.get("hosts") or []) if isinstance(host, dict)]
+        categories = {
+            category["name"].casefold()
+            for category in (raw.get("categories") or [])
+            if isinstance(category, dict) and isinstance(category.get("name"), str)
+        }
+        host_ids = {host["api_id"] for host in hosts if isinstance(host.get("api_id"), str)}
+        hosts_text = (
+            ", ".join(
+                [
+                    host["name"]
+                    for host in hosts
+                    if isinstance(host.get("name"), str) and host["name"]
+                ][:3]
+            )
+            or None
+        )
         if not (
             categories.intersection(name.casefold() for name in config.get("categories", []))
             or host_ids.intersection(config.get("allowed_hosts", []))
