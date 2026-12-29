@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import math
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from urllib.parse import urlsplit
@@ -82,7 +81,6 @@ def _luma_config_problem(config: dict) -> str | None:
         if (
             isinstance(value, bool)
             or not isinstance(value, (int, float))
-            or not math.isfinite(value)
             or not (low <= value <= high)
         ):
             return f"config_json for luma: {key} must be a finite number between {low} and {high}"

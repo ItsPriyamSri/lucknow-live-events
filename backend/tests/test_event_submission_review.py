@@ -423,10 +423,12 @@ async def test_unstop_source_with_invalid_opportunity_types_is_rejected(
         (None, 80.95, "latitude"),
         (-91, 80.95, "latitude"),
         (91, 80.95, "latitude"),
+        (10**400, 80.95, "latitude"),
         (26.85, "80.95", "longitude"),
         (26.85, False, "longitude"),
         (26.85, -181, "longitude"),
         (26.85, 181, "longitude"),
+        (26.85, -(10**400), "longitude"),
     ],
     ids=[
         "lat-str",
@@ -434,10 +436,12 @@ async def test_unstop_source_with_invalid_opportunity_types_is_rejected(
         "lat-null",
         "lat-too-low",
         "lat-too-high",
+        "lat-huge-int",
         "lng-str",
         "lng-bool",
         "lng-too-low",
         "lng-too-high",
+        "lng-huge-neg-int",
     ],
 )
 async def test_luma_source_with_invalid_coordinates_is_rejected(
@@ -461,7 +465,9 @@ async def test_luma_source_with_invalid_coordinates_is_rejected(
     assert isinstance(patched.json()["detail"], str)
 
 
-@pytest.mark.parametrize("bad_value", [float("nan"), float("inf"), float("-inf")])
+@pytest.mark.parametrize(
+    "bad_value", [float("nan"), float("inf"), float("-inf"), 10**400, -(10**400)]
+)
 def test_luma_non_finite_coordinates_are_rejected(bad_value):
     from api.services import admin_service
 
