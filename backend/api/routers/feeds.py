@@ -8,13 +8,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.core.database import get_db
 from api.models.event import Event
+from api.schemas.event import EventDetailResponse
 from api.services.event_service import public_filter
 
 
 router = APIRouter()
 
 
-@router.get("/events.json")
+@router.get("/events.json", response_model=list[EventDetailResponse])
 async def events_json(db: AsyncSession = Depends(get_db)):
     stmt = select(Event).where(public_filter()).order_by(Event.start_at.asc())
     events = (await db.execute(stmt)).scalars().all()
