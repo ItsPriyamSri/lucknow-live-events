@@ -122,6 +122,29 @@ def test_organizer_name_uses_first_three_named_hosts():
     assert event.organizer_name == "One, Two, Three"
 
 
+def test_malformed_hosts_and_categories_do_not_crash():
+    raw = fixture("tech")
+    raw["categories"] = [None, {}, {"name": None}, {"name": 123}, {"name": "Tech"}]
+    raw["hosts"] = [
+        None,
+        {},
+        {"name": "Missing ID"},
+        {"api_id": None, "name": "Null ID"},
+        {"api_id": "usr-bad-name", "name": 42},
+        {"api_id": "usr-ok", "name": "Valid Host"},
+    ]
+    event = REGISTRY["luma"].to_event(raw, CONFIG)
+    assert isinstance(event, NormalizedEvent)
+    assert event.organizer_name == "Missing ID, Null ID, Valid Host"
+
+
+def test_malformed_entries_alone_reject_cleanly():
+    raw = fixture("non_tech")
+    raw["categories"] = [{}, {"name": None}]
+    raw["hosts"] = [{}, {"name": "No ID"}]
+    assert REGISTRY["luma"].to_event(raw, CONFIG) == Rejection("category_not_allowed")
+
+
 @pytest.mark.parametrize("cursor,limit", [(None, 3), ("repeated", 3), ("new", 1)])
 async def test_bad_pagination_fails_without_partial_results(monkeypatch, cursor, limit):
     async def get(url, *, params):
